@@ -87,14 +87,17 @@ export default function HomeScreen() {
   // Fetch quote once on mount
   useEffect(() => {
     let mounted = true;
+
     (async () => {
       setQuoteLoading(true);
       const q = await fetchDailyQuote();
+
       if (mounted) {
         setQuote(q);
         setQuoteLoading(false);
       }
     })();
+
     return () => {
       mounted = false;
     };
