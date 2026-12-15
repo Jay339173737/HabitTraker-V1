@@ -1,3 +1,16 @@
+// ============================================================================
+// FILE: src/app/(tabs)/notes.js
+// UI FLOW (Top to Bottom on My Notes Screen):
+//   [1] ScreenHeader          -> "Personal Journal" / "My Notes" / subtitle
+//   [2] Add Note Card         -> TextInput row + full-width purple "Add Note" button
+//   [3] Notes List / Empty State:
+//         - If no notes: dashed EmptyState card
+//         - If notes exist: vertical stack of Note Cards
+//           Each Note Card switches between:
+//             View Mode:  timestamp + note text + Edit/Delete buttons
+//             Edit Mode:  TextInput + Save/Cancel buttons
+// ============================================================================
+
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import {
@@ -25,16 +38,22 @@ function formatTimestamp(iso) {
 
 export default function NotesScreen() {
   const { notes, addNote, editNote, deleteNote } = useHabits();
+
+  // Local UI state for the top Add Note input
   const [input, setInput] = useState("");
+
+  // Local UI state to track which note card is currently in Edit Mode
   const [editingId, setEditingId] = useState(null);
   const [editText, setEditText] = useState("");
 
+  // Tapping "Add Note" -> adds note, clears input, card appears at top
   const handleAdd = () => {
     if (!input.trim()) return;
     addNote(input);
     setInput("");
   };
 
+  // Tapping "Edit" on a card -> replaces its view with TextInput + Save/Cancel
   const startEdit = (note) => {
     setEditingId(note.id);
     setEditText(note.text);
@@ -43,7 +62,7 @@ export default function NotesScreen() {
   const saveEdit = () => {
     if (!editText.trim()) return;
     editNote(editingId, editText);
-    setEditingId(null);
+    setEditingId(null); // return card to view mode
     setEditText("");
   };
 
@@ -52,6 +71,7 @@ export default function NotesScreen() {
     setEditText("");
   };
 
+  // Tapping "Delete" -> alert confirmation, then removes card from UI
   const confirmDelete = (note) => {
     Alert.alert("Delete note?", "This note will be removed permanently.", [
       { text: "Cancel", style: "cancel" },
@@ -68,13 +88,14 @@ export default function NotesScreen() {
       style={{ flex: 1, backgroundColor: colors.bg }}
       contentContainerStyle={{ paddingTop: 8, paddingBottom: 48 }}
     >
+      {/* [1] SCREEN HEADER */}
       <ScreenHeader
         eyebrow="Personal Journal"
         title="My Notes"
         subtitle="Quick thoughts and reminders synced with your Home screen."
       />
 
-      {/* Add Note Input Bar */}
+      {/* [2] ADD NOTE INPUT CARD */}
       <View style={ph.quickAddCard}>
         <View style={ph.quickInputRow}>
           <Ionicons
@@ -101,7 +122,7 @@ export default function NotesScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Notes List */}
+      {/* [3] NOTES LIST OR EMPTY STATE */}
       {notes.length === 0 ? (
         <EmptyState
           icon="document-text-outline"
@@ -114,6 +135,7 @@ export default function NotesScreen() {
           return (
             <View key={note.id} style={ph.noteCard}>
               {isEditing ? (
+                // UI STATE: Inline Edit Mode for this specific note
                 <>
                   <TextInput
                     style={ph.noteInput}
@@ -140,6 +162,7 @@ export default function NotesScreen() {
                   </View>
                 </>
               ) : (
+                // UI STATE: Normal View Mode for this note
                 <>
                   <View style={ph.noteHeaderRow}>
                     <View style={ph.noteTimeRow}>

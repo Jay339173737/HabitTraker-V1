@@ -1,3 +1,15 @@
+// ============================================================================
+// FILE: src/app/habit/[id].js
+// UI FLOW (Top to Bottom on Habit Details Screen):
+//   UI STATE A: Habit not found -> EmptyState card with "Go Back" button
+//   UI STATE B: Habit found ->
+//     [1] Summary Header Card:
+//           - Normal view: icon + name + created date + Mark Done button + Edit/Delete
+//           - Edit view:   TextInput + Save/Cancel buttons (replaces normal view)
+//     [2] Statistics Card: 3 boxes side-by-side (Current, Longest, Total Days)
+//     [3] Completion History Card: date chips newest-first OR empty message
+// ============================================================================
+
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -24,10 +36,12 @@ export default function HabitDetailsScreen() {
   const { getHabitById, editHabit, deleteHabit, toggleHabit } = useHabits();
 
   const habit = getHabitById(id);
+
+  // Local UI state: toggles the Summary Card between view mode and edit mode
   const [editing, setEditing] = useState(false);
   const [editText, setEditText] = useState(habit?.name || "");
 
-  // Not Found fallback
+  // UI STATE A: Habit missing/deleted -> fallback screen
   if (!habit) {
     return (
       <View
@@ -49,6 +63,7 @@ export default function HabitDetailsScreen() {
     );
   }
 
+  // Derived UI values
   const done = isDoneOnDate(habit, getToday());
   const currentStreak = calculateStreak(habit);
   const longestStreak = calculateLongestStreak(habit);
@@ -57,10 +72,11 @@ export default function HabitDetailsScreen() {
     a < b ? 1 : -1,
   );
 
+  // Edit UI handlers
   const handleSaveEdit = () => {
     if (!editText.trim()) return;
     editHabit(habit.id, editText);
-    setEditing(false);
+    setEditing(false); // switch UI back to view mode
   };
 
   const handleCancelEdit = () => {
@@ -68,6 +84,7 @@ export default function HabitDetailsScreen() {
     setEditing(false);
   };
 
+  // Delete button opens native confirmation alert before wiping
   const confirmDelete = () => {
     Alert.alert(
       "Delete habit?",
@@ -79,7 +96,7 @@ export default function HabitDetailsScreen() {
           style: "destructive",
           onPress: () => {
             deleteHabit(habit.id);
-            router.back();
+            router.back(); // return to previous screen after delete
           },
         },
       ],
@@ -97,9 +114,10 @@ export default function HabitDetailsScreen() {
       style={{ flex: 1, backgroundColor: colors.bg }}
       contentContainerStyle={{ paddingTop: 12, paddingBottom: 48 }}
     >
-      {/* Summary Header Card */}
+      {/* [1] SUMMARY HEADER CARD: switches between Edit Mode and View Mode */}
       <View style={ph.detailHeroCard}>
         {editing ? (
+          // UI STATE: Inline Edit Mode
           <>
             <Text style={ph.eyebrow}>Edit Habit Name</Text>
             <TextInput
@@ -127,7 +145,9 @@ export default function HabitDetailsScreen() {
             </View>
           </>
         ) : (
+          // UI STATE: Normal View Mode
           <>
+            {/* Top row: flame icon box + habit name + created date */}
             <View style={ph.detailHeroTop}>
               <View style={ph.detailIconBox}>
                 <Ionicons
@@ -142,6 +162,7 @@ export default function HabitDetailsScreen() {
               </View>
             </View>
 
+            {/* Full-width primary toggle: turns green when done today */}
             <TouchableOpacity
               style={[ph.detailPrimaryBtn, done && ph.detailPrimaryBtnDone]}
               onPress={() => toggleHabit(habit.id)}
@@ -157,12 +178,13 @@ export default function HabitDetailsScreen() {
               </Text>
             </TouchableOpacity>
 
+            {/* Bottom row: Edit button (left) + Delete danger button (right) */}
             <View style={ph.detailSecondaryRow}>
               <TouchableOpacity
                 style={ph.detailGhostBtn}
                 onPress={() => {
                   setEditText(habit.name);
-                  setEditing(true);
+                  setEditing(true); // switch UI to edit mode
                 }}
               >
                 <Ionicons name="pencil-outline" size={15} color={colors.text} />
@@ -185,7 +207,7 @@ export default function HabitDetailsScreen() {
         )}
       </View>
 
-      {/* Statistics Card */}
+      {/* [2] STATISTICS CARD: 3 equal-width boxes in a row */}
       <View style={ph.statsCard}>
         <View style={ph.cardTitleRow}>
           <Ionicons
@@ -196,16 +218,21 @@ export default function HabitDetailsScreen() {
           <Text style={ph.cardTitle}>Statistics</Text>
         </View>
         <View style={ph.statsGrid}>
+          {/* Box 1: Current Streak */}
           <View style={ph.statBox}>
             <Ionicons name="flame" size={18} color={colors.amber} />
             <Text style={ph.statValue}>{currentStreak}</Text>
             <Text style={ph.statLabel}>Current Streak</Text>
           </View>
+
+          {/* Box 2: Longest Streak */}
           <View style={ph.statBox}>
             <Ionicons name="trophy" size={18} color={colors.accentLight} />
             <Text style={ph.statValue}>{longestStreak}</Text>
             <Text style={ph.statLabel}>Longest Streak</Text>
           </View>
+
+          {/* Box 3: Total Days Completed */}
           <View style={ph.statBox}>
             <Ionicons name="checkmark-done" size={18} color={colors.doneText} />
             <Text style={ph.statValue}>{totalDays}</Text>
@@ -214,7 +241,7 @@ export default function HabitDetailsScreen() {
         </View>
       </View>
 
-      {/* Completion History Card */}
+      {/* [3] COMPLETION HISTORY CARD */}
       <View style={ph.historyCard}>
         <View style={ph.cardTitleRow}>
           <Ionicons
@@ -226,12 +253,14 @@ export default function HabitDetailsScreen() {
         </View>
 
         {sortedDates.length === 0 ? (
+          // UI STATE: No dates logged yet -> dashed empty card inside history
           <EmptyState
             icon="calendar-clear-outline"
             title="No completions yet"
             message="Tap 'Mark Done Today' to start building your streak."
           />
         ) : (
+          // UI STATE: Render each completed date as a small green chip
           <View style={ph.historyChipRow}>
             {sortedDates.map((d) => (
               <View key={d} style={ph.historyChip}>

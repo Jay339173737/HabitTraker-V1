@@ -1,3 +1,11 @@
+// ============================================================================
+// FILE: src/app/(tabs)/settings.js
+// UI FLOW (Top to Bottom on Settings & Storage Screen):
+//   [1] ScreenHeader          -> "App Preferences" / "Settings & Storage" / subtitle
+//   [2] Storage Status Card   -> 5 read-only rows: Data Loaded, Date, Habits, Notes, Progress
+//   [3] Data Controls Card    -> Purple "Reload Storage" button + Red "Reset All Data" button
+// ============================================================================
+
 import { Ionicons } from "@expo/vector-icons";
 import { Alert, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import ScreenHeader from "../../components/ScreenHeader";
@@ -15,6 +23,7 @@ export default function SettingsScreen() {
     resetAllData,
   } = useHabits();
 
+  // Tapping red "Reset All Data" opens native confirmation alert first
   const confirmReset = () => {
     Alert.alert(
       "Reset all data?",
@@ -30,6 +39,7 @@ export default function SettingsScreen() {
     );
   };
 
+  // Rows displayed in the Storage Status card
   const rows = [
     {
       icon: "server-outline",
@@ -55,7 +65,7 @@ export default function SettingsScreen() {
       icon: "pie-chart-outline",
       label: "Today's Progress",
       value: `${dailyProgress.completed}/${dailyProgress.total} (${dailyProgress.percentage}%)`,
-      highlight: true,
+      highlight: true, // purple value text
     },
   ];
 
@@ -64,13 +74,14 @@ export default function SettingsScreen() {
       style={{ flex: 1, backgroundColor: colors.bg }}
       contentContainerStyle={{ paddingTop: 8, paddingBottom: 48 }}
     >
+      {/* [1] SCREEN HEADER */}
       <ScreenHeader
         eyebrow="App Preferences"
         title="Settings & Storage"
         subtitle="Persistence status and local data controls."
       />
 
-      {/* Storage Status Card */}
+      {/* [2] STORAGE STATUS CARD */}
       <View style={ph.settingsCard}>
         <View style={ph.cardTitleRow}>
           <Ionicons
@@ -81,10 +92,14 @@ export default function SettingsScreen() {
           <Text style={ph.cardTitle}>Storage Status</Text>
         </View>
 
+        {/* Each row: left icon + label, right value */}
         {rows.map((row, i) => (
           <View
             key={row.label}
-            style={[ph.statusRow, i === rows.length - 1 && ph.statusRowLast]}
+            style={[
+              ph.statusRow,
+              i === rows.length - 1 && ph.statusRowLast, // remove bottom divider on last row
+            ]}
           >
             <View style={ph.statusLabelRow}>
               <Ionicons name={row.icon} size={15} color={colors.textMuted} />
@@ -97,7 +112,7 @@ export default function SettingsScreen() {
         ))}
       </View>
 
-      {/* Data Controls Card */}
+      {/* [3] DATA CONTROLS CARD */}
       <View style={ph.settingsCard}>
         <View style={ph.cardTitleRow}>
           <Ionicons
@@ -108,6 +123,7 @@ export default function SettingsScreen() {
           <Text style={ph.cardTitle}>Data Controls</Text>
         </View>
 
+        {/* Soft purple button: re-reads storage without deleting */}
         <TouchableOpacity
           style={ph.controlBtn}
           onPress={reloadData}
@@ -121,6 +137,7 @@ export default function SettingsScreen() {
           <Text style={ph.controlBtnText}>Reload Storage</Text>
         </TouchableOpacity>
 
+        {/* Red danger button: destructive wipe with confirmation */}
         <TouchableOpacity
           style={ph.destructiveBtn}
           onPress={confirmReset}

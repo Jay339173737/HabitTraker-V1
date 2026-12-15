@@ -1,3 +1,14 @@
+// ============================================================================
+// FILE: src/app/(tabs)/presets.js
+// UI FLOW (Top to Bottom on Habit Presets Screen):
+//   [1] ScreenHeader            -> "Curated Library" / "Habit Presets" / subtitle
+//   [2] Horizontal Filter Bar   -> All | Health & Fitness | Productivity | Personal Development
+//                                  Selected chip is purple; others are dark grey.
+//   [3] Feedback Banner         -> Temporarily appears below filter bar when a preset is added
+//   [4] Preset Cards List       -> Each card: category icon | preset name + tag | Add button
+//                                  Add button changes to muted "Added ✓" if already in habits.
+// ============================================================================
+
 import { Ionicons } from "@expo/vector-icons";
 import { useRef, useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
@@ -33,16 +44,25 @@ const PRESETS = [
 
 export default function PresetsScreen() {
   const { addHabit, hasHabitName } = useHabits();
+
+  // Local UI state: currently selected category chip
   const [filter, setFilter] = useState("All");
+
+  // Local UI state: text shown in the feedback banner
   const [feedback, setFeedback] = useState("");
+
+  // Ref to store timeout ID so rapid taps reset the banner timer cleanly
   const feedbackTimer = useRef(null);
 
+  // Only render presets that match the active category chip
   const filtered =
     filter === "All" ? PRESETS : PRESETS.filter((p) => p.category === filter);
 
+  // Tapping "Add" -> adds to habits, shows green banner for 2.4s, card switches to "Added ✓"
   const handleAdd = (preset) => {
     addHabit(preset.name);
     setFeedback(`Added "${preset.name}" to My Habits`);
+
     if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
     feedbackTimer.current = setTimeout(() => setFeedback(""), 2400);
   };
@@ -52,13 +72,14 @@ export default function PresetsScreen() {
       style={{ flex: 1, backgroundColor: colors.bg }}
       contentContainerStyle={{ paddingTop: 8, paddingBottom: 48 }}
     >
+      {/* [1] SCREEN HEADER */}
       <ScreenHeader
         eyebrow="Curated Library"
         title="Habit Presets"
         subtitle="Tap any preset to add it straight to your daily routine."
       />
 
-      {/* Category Filter Bar */}
+      {/* [2] HORIZONTAL CATEGORY FILTER BAR */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -70,6 +91,7 @@ export default function PresetsScreen() {
           return (
             <TouchableOpacity
               key={cat}
+              // Active chip turns solid purple; inactive stays dark bordered
               style={[ph.filterChip, active && ph.filterChipActive]}
               onPress={() => setFilter(cat)}
               activeOpacity={0.8}
@@ -84,7 +106,7 @@ export default function PresetsScreen() {
         })}
       </ScrollView>
 
-      {/* Feedback Banner */}
+      {/* [3] FEEDBACK BANNER: only rendered when feedback text is non-empty */}
       {feedback ? (
         <View style={ph.banner}>
           <Ionicons name="checkmark-circle" size={18} color={colors.doneText} />
@@ -92,10 +114,13 @@ export default function PresetsScreen() {
         </View>
       ) : null}
 
-      {/* Preset Cards */}
+      {/* [4] PRESET CARDS LIST */}
       <View style={{ marginTop: 6 }}>
         {filtered.map((preset, idx) => {
+          // If habit with this name already exists, UI shows disabled "Added" pill
           const added = hasHabitName(preset.name);
+
+          // Category icon & color theme
           const theme = categoryTheme[preset.category] || categoryTheme.General;
 
           return (
@@ -103,15 +128,18 @@ export default function PresetsScreen() {
               key={`${preset.category}-${preset.name}-${idx}`}
               style={ph.presetCard}
             >
+              {/* Left: category-colored icon box */}
               <View style={[ph.presetIconBox, { backgroundColor: theme.bg }]}>
                 <Ionicons name={theme.icon} size={20} color={theme.color} />
               </View>
 
+              {/* Middle: preset name + category subtitle */}
               <View style={{ flex: 1, marginRight: 8 }}>
                 <Text style={ph.habitName}>{preset.name}</Text>
                 <Text style={ph.presetCategoryTag}>{preset.category}</Text>
               </View>
 
+              {/* Right: Add button vs Added checkmark button */}
               {added ? (
                 <View style={ph.disabledBtn}>
                   <Ionicons
