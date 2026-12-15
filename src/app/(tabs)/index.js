@@ -2,12 +2,12 @@
 // FILE: src/app/(tabs)/index.js
 // UI FLOW (Top to Bottom on Home Screen "My Habit Hub"):
 //   [1] ScreenHeader          -> Eyebrow + Title + Today's formatted date
-//   [2] Quick-Add Card        -> TextInput + Add Habit button + Add Note button
-//   [3] Daily Progress Card   -> Circular ProgressRing + headline + counts/pills
-//   [4] Motivation Quote Card -> Quote text + author + Refresh button + OFFLINE badge
-//   [5] My Habits Section     -> Header + count badge + "Presets ->" link
-//                                Then: Loading spinner OR EmptyState OR FlatList of HabitCards
-//   [6] My Notes Section      -> Header + count badge + "Manage ->" link
+//   [2] Quick-Add Card        -> TextInput + Add Habit + Add Note buttons
+//   [3] Daily Progress Card   -> Circular ProgressRing + headline + counts
+//   [4] Motivation Quote Card -> Quote + author + Refresh + OFFLINE badge
+//   [5] My Habits Section     -> Header + count + "Presets ->" link
+//                                Then: Loading OR EmptyState OR FlatList(HabitCard)
+//   [6] My Notes Section      -> Header + count + "Manage ->" link
 //                                Then: EmptyState OR up to 3 note preview cards
 // ============================================================================
 
@@ -23,21 +23,26 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+
+// Default imports — must match `export default` in each component file
 import EmptyState from "../../components/EmptyState";
 import HabitCard from "../../components/HabitCard";
 import ProgressRing from "../../components/ProgressRing";
 import ScreenHeader from "../../components/ScreenHeader";
 import SectionHeader from "../../components/SectionHeader";
+
+// Shared state & actions from Context
 import { useHabits } from "../../data/HabitContext";
 import { fetchDailyQuote } from "../../data/api";
 import { calculateStreak, isDoneOnDate } from "../../data/habitHelper";
+
 import {
   colors,
   globalStyles as g,
   placeholderStyles as ph,
 } from "../../styles/styles";
 
-// Formats "2026-12-16" -> "Wed, Dec 16, 2026" for the UI subtitle.
+// Formats "2026-12-16" -> "Wed, Dec 16, 2026"
 function formatDisplayDate(dateStr) {
   if (!dateStr) return "";
   const [y, m, d] = dateStr.split("-").map(Number);
@@ -50,7 +55,7 @@ function formatDisplayDate(dateStr) {
   });
 }
 
-// Formats ISO date -> "Dec 16" for the note preview card.
+// Formats ISO timestamp -> "Dec 16" for note preview cards
 function formatNotePreviewTime(iso) {
   if (!iso) return "";
   const d = new Date(iso);
@@ -72,14 +77,14 @@ export default function HomeScreen() {
     toggleHabit,
   } = useHabits();
 
-  // Local UI state for the Quick-Add TextInput.
+  // Local UI state for quick-add input
   const [input, setInput] = useState("");
 
-  // Local UI state for the Daily Motivation card.
+  // Local UI state for Daily Motivation quote
   const [quote, setQuote] = useState(null);
   const [quoteLoading, setQuoteLoading] = useState(true);
 
-  // Load quote on first screen render.
+  // Fetch quote once on mount
   useEffect(() => {
     let mounted = true;
     (async () => {
@@ -95,7 +100,7 @@ export default function HomeScreen() {
     };
   }, []);
 
-  // Tapping the "Refresh" pill inside the Quote card.
+  // Refresh quote when user taps Refresh
   const refreshQuote = async () => {
     setQuoteLoading(true);
     const q = await fetchDailyQuote();
@@ -103,14 +108,14 @@ export default function HomeScreen() {
     setQuoteLoading(false);
   };
 
-  // Tapping "+ Add Habit" -> saves habit, clears input box, list updates.
+  // Quick-add habit
   const handleAddHabit = () => {
     if (!input.trim()) return;
     addHabit(input);
     setInput("");
   };
 
-  // Tapping "+ Add Note" -> saves note, clears input box, notes preview updates.
+  // Quick-add note
   const handleAddNote = () => {
     if (!input.trim()) return;
     addNote(input);
@@ -119,16 +124,15 @@ export default function HomeScreen() {
 
   return (
     <ScrollView style={g.screen} contentContainerStyle={g.scrollContent}>
-      {/* [1] SCREEN HEADER: Eyebrow + Title + Today's Date */}
+      {/* [1] SCREEN HEADER */}
       <ScreenHeader
         eyebrow="Daily Workspace"
         title="My Habit Hub"
         subtitle={formatDisplayDate(today)}
       />
 
-      {/* [2] QUICK-ADD CARD: input row on top, 2 action buttons below */}
+      {/* [2] QUICK-ADD CARD */}
       <View style={ph.quickAddCard}>
-        {/* Text input row with pencil icon */}
         <View style={ph.quickInputRow}>
           <Ionicons
             name="create-outline"
@@ -145,7 +149,6 @@ export default function HomeScreen() {
           />
         </View>
 
-        {/* Two buttons side-by-side: primary purple Habit, soft purple Note */}
         <View style={ph.quickActionsRow}>
           <TouchableOpacity
             style={ph.quickBtn}
@@ -155,6 +158,7 @@ export default function HomeScreen() {
             <Ionicons name="add-circle-outline" size={16} color={colors.text} />
             <Text style={ph.quickBtnText}>Add Habit</Text>
           </TouchableOpacity>
+
           <TouchableOpacity
             style={[ph.quickBtn, ph.quickBtnAlt]}
             onPress={handleAddNote}
@@ -170,17 +174,15 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      {/* [3] DAILY PROGRESS HERO CARD: ring on left, text/pills on right */}
+      {/* [3] DAILY PROGRESS HERO CARD */}
       <View style={ph.heroProgressCard}>
         <View style={ph.heroProgressContent}>
-          {/* Circular ring shows percentage visually */}
           <ProgressRing
             size={96}
             stroke={8}
             percentage={dailyProgress.percentage}
           />
 
-          {/* Right-side text block */}
           <View style={ph.heroInfo}>
             <View style={ph.heroDateRow}>
               <Ionicons
@@ -191,7 +193,6 @@ export default function HomeScreen() {
               <Text style={ph.heroDateText}>Today's Progress</Text>
             </View>
 
-            {/* Headline changes based on 0 habits / all done / in progress */}
             <Text style={ph.heroHeadline}>
               {dailyProgress.total === 0
                 ? "Start a habit"
@@ -204,7 +205,6 @@ export default function HomeScreen() {
               {dailyProgress.completed} of {dailyProgress.total} completed
             </Text>
 
-            {/* Two small summary pills: done count and remaining count */}
             <View style={ph.heroPillsRow}>
               <View style={ph.miniPill}>
                 <Ionicons
@@ -216,6 +216,7 @@ export default function HomeScreen() {
                   {dailyProgress.completed} done
                 </Text>
               </View>
+
               <View style={ph.miniPill}>
                 <Ionicons name="time-outline" size={12} color={colors.amber} />
                 <Text style={ph.miniPillText}>
@@ -228,9 +229,8 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      {/* [4] MOTIVATION QUOTE CARD */}
+      {/* [4] DAILY MOTIVATION QUOTE CARD */}
       <View style={ph.quoteCard}>
-        {/* Top row: label on left, optional OFFLINE badge on right */}
         <View style={ph.quoteTopRow}>
           <View style={ph.quoteLabelRow}>
             <Ionicons
@@ -241,7 +241,6 @@ export default function HomeScreen() {
             <Text style={ph.quoteLabel}>Daily Motivation</Text>
           </View>
 
-          {/* OFFLINE badge only shows when fallback quote is used */}
           {!quoteLoading && quote?.offline ? (
             <View style={ph.offlineBadge}>
               <Ionicons
@@ -254,14 +253,12 @@ export default function HomeScreen() {
           ) : null}
         </View>
 
-        {/* UI STATE: Loading spinner while quote loads */}
         {quoteLoading ? (
           <View style={ph.loadingBox}>
             <ActivityIndicator color={colors.accent} />
             <Text style={ph.loadingText}>Loading daily quote…</Text>
           </View>
         ) : (
-          // UI STATE: Loaded quote + author + refresh button
           <>
             <Text style={ph.quoteText}>
               “{quote?.text || "Stay consistent."}”
@@ -293,14 +290,12 @@ export default function HomeScreen() {
         onAction={() => router.push("/presets")}
       />
 
-      {/* UI STATE 1: Still loading storage -> spinner */}
       {!isLoaded ? (
         <View style={ph.loadingBox}>
           <ActivityIndicator color={colors.accent} />
           <Text style={ph.loadingText}>Loading habits…</Text>
         </View>
       ) : habits.length === 0 ? (
-        // UI STATE 2: No habits -> dashed EmptyState card with CTA button
         <EmptyState
           icon="flag-outline"
           title="No habits yet"
@@ -309,26 +304,31 @@ export default function HomeScreen() {
           onAction={() => router.push("/presets")}
         />
       ) : (
-        // UI STATE 3: Habits exist -> vertical list of HabitCards
         <FlatList
           data={habits}
           keyExtractor={(item) => item.id}
           scrollEnabled={false}
           renderItem={({ item }) => {
-            const done = isDoneOnDate(item, today);
-            const streak = calculateStreak(item);
+            // Defensive fallback in case old data is missing completedDates
+            const safeItem = {
+              ...item,
+              completedDates: Array.isArray(item.completedDates)
+                ? item.completedDates
+                : [],
+            };
+            const done = isDoneOnDate(safeItem, today);
+            const streak = calculateStreak(safeItem);
+
             return (
               <HabitCard
-                habit={item}
+                habit={safeItem}
                 done={done}
                 streak={streak}
-                // Tapping checkbox toggles green done state
-                onToggle={() => toggleHabit(item.id)}
-                // Tapping arrow pushes Details screen with this habit ID
+                onToggle={() => toggleHabit(safeItem.id)}
                 onOpenDetails={() =>
                   router.push({
                     pathname: "/habit/[id]",
-                    params: { id: item.id },
+                    params: { id: safeItem.id },
                   })
                 }
               />
@@ -346,14 +346,12 @@ export default function HomeScreen() {
       />
 
       {notes.length === 0 ? (
-        // UI STATE: Empty notes -> dashed EmptyState card
         <EmptyState
           icon="document-text-outline"
           title="No notes saved"
           message="Use the quick-add bar above to capture a thought or reminder."
         />
       ) : (
-        // UI STATE: Show up to 3 most recent notes as preview cards
         notes.slice(0, 3).map((note) => (
           <View key={note.id} style={ph.noteCard}>
             <View style={ph.noteHeaderRow}>

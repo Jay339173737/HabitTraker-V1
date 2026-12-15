@@ -1,253 +1,176 @@
-// Shared state for the whole app using React Context, useState, and useEffect.
-// This replaces the old class component and forceUpdate() method.
+// ============================================================================
+// FILE: src/data/HabitContext.js
+// PURPOSE: Shared habits/notes state + AsyncStorage persistence.
+//          Sanitizes loaded habits so `completedDates` is ALWAYS an array.
+// ============================================================================
 
-import React, { createContext, useContext, useEffect, useState } from "react";
-import { AppState } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { calculateDailyProgress, getTodayDate } from "./habitHelper";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import { AppState } from "react-native";
+import { getToday, isDoneOnDate } from "./habitHelper";
 
-const HABITS_STORAGE_KEY = "my_habits_data";
-const NOTES_STORAGE_KEY = "my_notes_data";
+const STORAGE_KEY = "@habittracker_v1";
+const HabitContext = createContext(null);
 
-const HabitContext = createContext();
+function makeId() {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function sanitizeHabit(h) {
+  return {
+    id: h.id || makeId(),
+    name: typeof h.name === "string" ? h.name : "Untitled",
+    createdAt: h.createdAt || new Date().toISOString(),
+    completedDates: Array.isArray(h.completedDates) ? h.completedDates : [],
+  };
+}
 
 export function HabitProvider({ children }) {
-  // Application state stored with useState
   const [habits, setHabits] = useState([]);
   const [notes, setNotes] = useState([]);
-  const [today, setToday] = useState(getTodayDate());
   const [isLoaded, setIsLoaded] = useState(false);
+  const [today, setToday] = useState(getToday());
 
-  // Loads habits and notes from AsyncStorage (device storage)
-  async function loadSavedData() {
+  const loadFromStorage = useCallback(async () => {
     try {
-      const savedHabitsText = await AsyncStorage.getItem(HABITS_STORAGE_KEY);
-      const savedNotesText = await AsyncStorage.getItem(NOTES_STORAGE_KEY);
-
-      if (savedHabitsText !== null) {
-        setHabits(JSON.parse(savedHabitsText));
+      const raw = await AsyncStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const safeHabits = Array.isArray(parsed.habits)
+          ? parsed.habits.map(sanitizeHabit)
+          : [];
+        const safeNotes = Array.isArray(parsed.notes) ? parsed.notes : [];
+        setHabits(safeHabits);
+        setNotes(safeNotes);
       }
-
-      if (savedNotesText !== null) {
-        setNotes(JSON.parse(savedNotesText));
-      }
-
-      setToday(getTodayDate());
-    } catch (error) {
-      console.log("Error loading saved data:", error);
+    } catch (e) {
+      console.warn("Failed to load storage", e);
     } finally {
       setIsLoaded(true);
     }
-  }
-
-  // LIFECYCLE 1: Run once when the app starts to restore saved data.
-  useEffect(() => {
-    loadSavedData();
   }, []);
 
-  // LIFECYCLE 2: Save habits to AsyncStorage whenever the habits array changes.
   useEffect(() => {
-    if (!isLoaded) {
-      return; // Do not overwrite saved data before initial loading finishes.
-    }
+    loadFromStorage();
+  }, [loadFromStorage]);
 
-    async function saveHabits() {
-      try {
-        await AsyncStorage.setItem(HABITS_STORAGE_KEY, JSON.stringify(habits));
-      } catch (error) {
-        console.log("Error saving habits:", error);
-      }
-    }
-
-    saveHabits();
-  }, [habits, isLoaded]);
-
-  // LIFECYCLE 3: Save notes to AsyncStorage whenever the notes array changes.
   useEffect(() => {
-    if (!isLoaded) {
-      return;
-    }
+    if (!isLoaded) return;
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ habits, notes })).catch(
+      (e) => console.warn("Failed to save storage", e),
+    );
+  }, [habits, notes, isLoaded]);
 
-    async function saveNotes() {
-      try {
-        await AsyncStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(notes));
-      } catch (error) {
-        console.log("Error saving notes:", error);
-      }
-    }
-
-    saveNotes();
-  }, [notes, isLoaded]);
-
-  // LIFECYCLE 4: Refresh today's date whenever the user returns to the app.
-  // Includes proper cleanup so the listener is removed when unmounted.
   useEffect(() => {
-    const subscription = AppState.addEventListener("change", (nextState) => {
-      if (nextState === "active") {
-        setToday(getTodayDate());
-      }
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") setToday(getToday());
     });
-
-    // Cleanup function: removes the listener when the provider unmounts.
-    return () => {
-      subscription.remove();
-    };
+    return () => sub.remove();
   }, []);
 
-  // --- HABIT FUNCTIONS ---
+  const addHabit = useCallback((input) => {
+    // Supports both addHabit("Drink water") and addHabit({ name: "Drink water" })
+    const rawName =
+      typeof input === "string" ? input : input && input.name ? input.name : "";
+    const trimmed = rawName.trim();
+    if (!trimmed) return;
 
-  // Checks if the user already has an active habit with the same name.
-  function hasHabitName(name) {
-    const cleanName = name.trim().toLowerCase();
-    for (let i = 0; i < habits.length; i++) {
-      if (habits[i].name.trim().toLowerCase() === cleanName) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  // Creates a new habit and adds it to the top of the list.
-  // Returns true if added, or false if the name is empty or already exists.
-  function addHabit(name) {
-    const cleanName = name.trim();
-    if (cleanName === "") {
-      return false;
-    }
-
-    // Prevent duplicate active habits (works for both manual input and presets).
-    if (hasHabitName(cleanName)) {
-      return false;
-    }
-
-    const newHabit = {
-      id: String(Date.now()) + "_" + Math.floor(Math.random() * 10000),
-      name: cleanName,
-      createdAt: today,
-      completedDates: [], // Starts with 0 streak and incomplete status
+    const habit = {
+      id: makeId(),
+      name: trimmed,
+      createdAt: new Date().toISOString(),
+      completedDates: [],
     };
+    setHabits((prev) => [...prev, habit]);
+  }, []);
 
-    setHabits((prevHabits) => [newHabit, ...prevHabits]);
-    return true;
-  }
+  const editHabit = useCallback((id, newName) => {
+    const trimmed = (newName || "").trim();
+    if (!trimmed) return;
+    setHabits((prev) =>
+      prev.map((h) => (h.id === id ? { ...h, name: trimmed } : h)),
+    );
+  }, []);
 
-  // Updates the name of an existing habit.
-  function editHabit(id, newName) {
-    const cleanName = newName.trim();
-    if (cleanName === "") {
-      return;
-    }
+  const deleteHabit = useCallback((id) => {
+    setHabits((prev) => prev.filter((h) => h.id !== id));
+  }, []);
 
-    const updatedList = habits.map((habit) => {
-      if (habit.id === id) {
+  const toggleHabit = useCallback((id) => {
+    const todayStr = getToday();
+    setHabits((prev) =>
+      prev.map((h) => {
+        if (h.id !== id) return h;
+        const dates = Array.isArray(h.completedDates) ? h.completedDates : [];
+        const done = dates.includes(todayStr);
         return {
-          ...habit,
-          name: cleanName,
+          ...h,
+          completedDates: done
+            ? dates.filter((d) => d !== todayStr)
+            : [...dates, todayStr],
         };
-      }
-      return habit;
-    });
+      }),
+    );
+  }, []);
 
-    setHabits(updatedList);
-  }
+  const getHabitById = useCallback(
+    (id) => habits.find((h) => h.id === id) || null,
+    [habits],
+  );
 
-  // Removes a habit from the list by its id.
-  function deleteHabit(id) {
-    const updatedList = habits.filter((habit) => habit.id !== id);
-    setHabits(updatedList);
-  }
+  const hasHabitName = useCallback(
+    (name) => {
+      const target = (name || "").trim().toLowerCase();
+      return habits.some((h) => h.name.toLowerCase() === target);
+    },
+    [habits],
+  );
 
-  // Marks a habit as done or not done for today.
-  function toggleHabit(id) {
-    const updatedList = habits.map((habit) => {
-      if (habit.id !== id) {
-        return habit;
-      }
-
-      const alreadyDoneToday = habit.completedDates.includes(today);
-      let newDates;
-
-      if (alreadyDoneToday) {
-        // Remove today's date if it was already checked
-        newDates = habit.completedDates.filter((date) => date !== today);
-      } else {
-        // Add today's date to the completion history
-        newDates = [...habit.completedDates, today];
-      }
-
-      return {
-        ...habit,
-        completedDates: newDates,
-      };
-    });
-
-    setHabits(updatedList);
-  }
-
-  // Finds a single habit by its id (used by the Habit Details screen).
-  function getHabitById(id) {
-    return habits.find((habit) => habit.id === id);
-  }
-
-  // --- NOTE FUNCTIONS ---
-
-  // Creates a new note and adds it to the top of the list.
-  function addNote(text) {
-    const cleanText = text.trim();
-    if (cleanText === "") {
-      return;
-    }
-
-    const newNote = {
-      id: String(Date.now()),
-      text: cleanText,
-      createdAt: new Date().toLocaleString(),
+  const addNote = useCallback((text) => {
+    const trimmed = (text || "").trim();
+    if (!trimmed) return;
+    const note = {
+      id: makeId(),
+      text: trimmed,
+      createdAt: new Date().toISOString(),
     };
+    setNotes((prev) => [note, ...prev]);
+  }, []);
 
-    setNotes([newNote, ...notes]);
-  }
+  const editNote = useCallback((id, newText) => {
+    const trimmed = (newText || "").trim();
+    if (!trimmed) return;
+    setNotes((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, text: trimmed } : n)),
+    );
+  }, []);
 
-  // Edits an existing note's text.
-  function editNote(id, newText) {
-    const cleanText = newText.trim();
-    if (cleanText === "") {
-      return;
-    }
+  const deleteNote = useCallback((id) => {
+    setNotes((prev) => prev.filter((n) => n.id !== id));
+  }, []);
 
-    const updatedList = notes.map((note) => {
-      if (note.id === id) {
-        return {
-          ...note,
-          text: cleanText,
-        };
-      }
-      return note;
-    });
+  const reloadData = useCallback(async () => {
+    setIsLoaded(false);
+    await loadFromStorage();
+    setToday(getToday());
+  }, [loadFromStorage]);
 
-    setNotes(updatedList);
-  }
+  const resetAllData = useCallback(async () => {
+    await AsyncStorage.removeItem(STORAGE_KEY);
+    setHabits([]);
+    setNotes([]);
+  }, []);
 
-  // Deletes a note by its id.
-  function deleteNote(id) {
-    const updatedList = notes.filter((note) => note.id !== id);
-    setNotes(updatedList);
-  }
-
-  // --- STORAGE UTILITY FUNCTIONS ---
-
-  // Clears all saved habits and notes from AsyncStorage and state.
-  async function resetAllData() {
-    try {
-      await AsyncStorage.multiRemove([HABITS_STORAGE_KEY, NOTES_STORAGE_KEY]);
-      setHabits([]);
-      setNotes([]);
-    } catch (error) {
-      console.log("Error clearing storage:", error);
-    }
-  }
-
-  // Calculate today's overall progress across all habits.
-  const dailyProgress = calculateDailyProgress(habits, today);
+  const completed = habits.filter((h) => isDoneOnDate(h, today)).length;
+  const total = habits.length;
+  const percentage = total === 0 ? 0 : Math.round((completed / total) * 100);
+  const dailyProgress = { completed, total, percentage };
 
   return (
     <HabitContext.Provider
@@ -257,16 +180,16 @@ export function HabitProvider({ children }) {
         today,
         isLoaded,
         dailyProgress,
-        hasHabitName,
         addHabit,
         editHabit,
         deleteHabit,
         toggleHabit,
         getHabitById,
+        hasHabitName,
         addNote,
         editNote,
         deleteNote,
-        reloadData: loadSavedData,
+        reloadData,
         resetAllData,
       }}
     >
@@ -275,7 +198,8 @@ export function HabitProvider({ children }) {
   );
 }
 
-// Simple helper hook so any screen can easily access the shared state.
 export function useHabits() {
-  return useContext(HabitContext);
+  const ctx = useContext(HabitContext);
+  if (!ctx) throw new Error("useHabits must be used inside a HabitProvider");
+  return ctx;
 }
