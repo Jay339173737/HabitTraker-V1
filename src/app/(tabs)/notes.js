@@ -1,135 +1,192 @@
-// [PLACEHOLDER UI - Notes Management Screen]
-// Allows adding, editing, and deleting notes using shared HabitContext state.
-
+import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import {
+  Alert,
   ScrollView,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import EmptyState from "../../components/EmptyState";
+import ScreenHeader from "../../components/ScreenHeader";
 import { useHabits } from "../../data/HabitContext";
-import { placeholderStyles, styles } from "../../styles/styles";
+import { colors, placeholderStyles as ph } from "../../styles/styles";
+
+function formatTimestamp(iso) {
+  const d = new Date(iso);
+  return d.toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
 
 export default function NotesScreen() {
   const { notes, addNote, editNote, deleteNote } = useHabits();
-
-  const [newNoteText, setNewNoteText] = useState("");
+  const [input, setInput] = useState("");
   const [editingId, setEditingId] = useState(null);
-  const [editingText, setEditingText] = useState("");
+  const [editText, setEditText] = useState("");
 
-  function handleAddNote() {
-    if (newNoteText.trim() === "") {
-      return;
-    }
-    addNote(newNoteText);
-    setNewNoteText("");
-  }
+  const handleAdd = () => {
+    if (!input.trim()) return;
+    addNote(input);
+    setInput("");
+  };
 
-  function startEdit(note) {
+  const startEdit = (note) => {
     setEditingId(note.id);
-    setEditingText(note.text);
-  }
+    setEditText(note.text);
+  };
 
-  function handleSaveEdit() {
-    if (editingId === null || editingText.trim() === "") {
-      return;
-    }
-    editNote(editingId, editingText);
+  const saveEdit = () => {
+    if (!editText.trim()) return;
+    editNote(editingId, editText);
     setEditingId(null);
-    setEditingText("");
-  }
+    setEditText("");
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditText("");
+  };
+
+  const confirmDelete = (note) => {
+    Alert.alert("Delete note?", "This note will be removed permanently.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: () => deleteNote(note.id),
+      },
+    ]);
+  };
 
   return (
-    <View style={styles.container}>
-      <Text style={placeholderStyles.helperText}>
-        [Notes Design Area Placeholder]
-      </Text>
-      <Text style={styles.title}>My Notes</Text>
-
-      <TextInput
-        style={styles.input}
-        placeholder="Write a note..."
-        placeholderTextColor="gray"
-        value={newNoteText}
-        onChangeText={setNewNoteText}
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.bg }}
+      contentContainerStyle={{ paddingTop: 8, paddingBottom: 48 }}
+    >
+      <ScreenHeader
+        eyebrow="Personal Journal"
+        title="My Notes"
+        subtitle="Quick thoughts and reminders synced with your Home screen."
       />
 
-      <View style={styles.buttons}>
-        <TouchableOpacity style={styles.button} onPress={handleAddNote}>
-          <Text style={styles.buttonText}>Add Note</Text>
+      {/* Add Note Input Bar */}
+      <View style={ph.quickAddCard}>
+        <View style={ph.quickInputRow}>
+          <Ionicons
+            name="pencil-outline"
+            size={18}
+            color={colors.accentLight}
+            style={ph.quickInputIcon}
+          />
+          <TextInput
+            style={ph.quickInput}
+            placeholder="Write a note..."
+            placeholderTextColor={colors.textDim}
+            value={input}
+            onChangeText={setInput}
+          />
+        </View>
+        <TouchableOpacity
+          style={[ph.quickBtn, { marginTop: 10 }]}
+          onPress={handleAdd}
+          activeOpacity={0.85}
+        >
+          <Ionicons name="add-circle-outline" size={16} color={colors.text} />
+          <Text style={ph.quickBtnText}>Add Note</Text>
         </TouchableOpacity>
       </View>
 
-      <ScrollView style={{ marginTop: 12 }}>
-        {notes.length === 0 ? (
-          <Text style={placeholderStyles.helperText}>No notes saved yet.</Text>
-        ) : (
-          notes.map((note) => {
-            const isEditing = editingId === note.id;
+      {/* Notes List */}
+      {notes.length === 0 ? (
+        <EmptyState
+          icon="document-text-outline"
+          title="No notes yet"
+          message="Write your first note above. Notes you add on the Home screen also appear here."
+        />
+      ) : (
+        notes.map((note) => {
+          const isEditing = editingId === note.id;
+          return (
+            <View key={note.id} style={ph.noteCard}>
+              {isEditing ? (
+                <>
+                  <TextInput
+                    style={ph.noteInput}
+                    value={editText}
+                    onChangeText={setEditText}
+                    autoFocus
+                    placeholderTextColor={colors.textDim}
+                  />
+                  <View style={ph.noteActionsRow}>
+                    <TouchableOpacity style={ph.addBtn} onPress={saveEdit}>
+                      <Ionicons
+                        name="checkmark"
+                        size={14}
+                        color={colors.text}
+                      />
+                      <Text style={ph.addBtnText}>Save</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={ph.noteActionBtn}
+                      onPress={cancelEdit}
+                    >
+                      <Text style={ph.noteActionText}>Cancel</Text>
+                    </TouchableOpacity>
+                  </View>
+                </>
+              ) : (
+                <>
+                  <View style={ph.noteHeaderRow}>
+                    <View style={ph.noteTimeRow}>
+                      <Ionicons
+                        name="time-outline"
+                        size={12}
+                        color={colors.textDim}
+                      />
+                      <Text style={ph.noteMeta}>
+                        {formatTimestamp(note.createdAt)}
+                      </Text>
+                    </View>
+                  </View>
 
-            return (
-              <View key={note.id} style={styles.card}>
-                {isEditing ? (
-                  <>
-                    <TextInput
-                      style={styles.input}
-                      value={editingText}
-                      onChangeText={setEditingText}
-                      placeholderTextColor="gray"
-                    />
-                    <View style={placeholderStyles.actionRow}>
-                      <TouchableOpacity
-                        style={styles.button}
-                        onPress={handleSaveEdit}
-                      >
-                        <Text style={styles.buttonText}>Save</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={placeholderStyles.smallButton}
-                        onPress={() => {
-                          setEditingId(null);
-                          setEditingText("");
-                        }}
-                      >
-                        <Text style={placeholderStyles.smallButtonText}>
-                          Cancel
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-                  </>
-                ) : (
-                  <>
-                    <Text style={styles.text}>{note.text}</Text>
-                    <Text style={placeholderStyles.helperText}>
-                      Saved: {note.createdAt}
-                    </Text>
-                    <View style={placeholderStyles.actionRow}>
-                      <TouchableOpacity
-                        style={placeholderStyles.smallButton}
-                        onPress={() => startEdit(note)}
-                      >
-                        <Text style={placeholderStyles.smallButtonText}>
-                          Edit
-                        </Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={placeholderStyles.deleteButton}
-                        onPress={() => deleteNote(note.id)}
-                      >
-                        <Text style={placeholderStyles.smallButtonText}>
-                          Delete
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-                  </>
-                )}
-              </View>
-            );
-          })
-        )}
-      </ScrollView>
-    </View>
+                  <Text style={ph.noteText}>{note.text}</Text>
+
+                  <View style={ph.noteActionsRow}>
+                    <TouchableOpacity
+                      style={ph.noteActionBtn}
+                      onPress={() => startEdit(note)}
+                    >
+                      <Ionicons
+                        name="pencil-outline"
+                        size={13}
+                        color={colors.accentLight}
+                      />
+                      <Text style={ph.noteActionText}>Edit</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[ph.noteActionBtn, ph.noteActionDanger]}
+                      onPress={() => confirmDelete(note)}
+                    >
+                      <Ionicons
+                        name="trash-outline"
+                        size={13}
+                        color={colors.dangerText}
+                      />
+                      <Text style={ph.noteActionDangerText}>Delete</Text>
+                    </TouchableOpacity>
+                  </View>
+                </>
+              )}
+            </View>
+          );
+        })
+      )}
+    </ScrollView>
   );
 }

@@ -1,8 +1,6 @@
-// [PLACEHOLDER UI - Habit Details Screen]
-// Uses Expo Router dynamic route parameter `id` from /habit/[id].
-// Lets the user view streak stats, edit the habit name, or delete the habit.
-
-import { useEffect, useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
+import { router, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
 import {
   Alert,
   ScrollView,
@@ -11,165 +9,241 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { router, useLocalSearchParams } from "expo-router";
+import EmptyState from "../../components/EmptyState";
 import { useHabits } from "../../data/HabitContext";
 import {
   calculateLongestStreak,
   calculateStreak,
+  getToday,
   isDoneOnDate,
 } from "../../data/habitHelper";
-import { placeholderStyles, styles } from "../../styles/styles";
+import { colors, placeholderStyles as ph } from "../../styles/styles";
 
-export default function HabitDetailScreen() {
-  // Read the `id` parameter passed from the Home screen
-  const params = useLocalSearchParams();
-  const habitId = Array.isArray(params.id) ? params.id[0] : params.id;
+export default function HabitDetailsScreen() {
+  const { id } = useLocalSearchParams();
+  const { getHabitById, editHabit, deleteHabit, toggleHabit } = useHabits();
 
-  const { today, getHabitById, toggleHabit, editHabit, deleteHabit } =
-    useHabits();
+  const habit = getHabitById(id);
+  const [editing, setEditing] = useState(false);
+  const [editText, setEditText] = useState(habit?.name || "");
 
-  const habit = getHabitById(habitId);
-
-  const [isEditing, setIsEditing] = useState(false);
-  const [newName, setNewName] = useState(habit ? habit.name : "");
-
-  // Update the text box if the user opens a different habit
-  useEffect(() => {
-    if (habit) {
-      setNewName(habit.name);
-    }
-  }, [habit]);
-
-  // If the habit does not exist (for example, it was deleted), show a simple message
+  // Not Found fallback
   if (!habit) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.title}>Habit Not Found</Text>
-        <Text style={placeholderStyles.helperText}>
-          This habit could not be found.
-        </Text>
-        <TouchableOpacity style={styles.button} onPress={() => router.back()}>
-          <Text style={styles.buttonText}>Go Back</Text>
-        </TouchableOpacity>
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: colors.bg,
+          justifyContent: "center",
+          padding: 20,
+        }}
+      >
+        <EmptyState
+          icon="alert-circle-outline"
+          title="Habit not found"
+          message="This habit may have been deleted or the link is invalid."
+          actionLabel="Go Back"
+          onAction={() => router.back()}
+        />
       </View>
     );
   }
 
-  const doneToday = isDoneOnDate(habit, today);
-  const currentStreak = calculateStreak(habit.completedDates, today);
-  const longestStreak = calculateLongestStreak(habit.completedDates);
+  const done = isDoneOnDate(habit, getToday());
+  const currentStreak = calculateStreak(habit);
+  const longestStreak = calculateLongestStreak(habit);
+  const totalDays = habit.completedDates.length;
+  const sortedDates = [...habit.completedDates].sort((a, b) =>
+    a < b ? 1 : -1,
+  );
 
-  function handleSaveName() {
-    if (newName.trim() === "") {
-      return;
-    }
-    editHabit(habit.id, newName);
-    setIsEditing(false);
-  }
+  const handleSaveEdit = () => {
+    if (!editText.trim()) return;
+    editHabit(habit.id, editText);
+    setEditing(false);
+  };
 
-  function handleDelete() {
-    Alert.alert("Delete Habit", "Do you want to delete this habit?", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: () => {
-          deleteHabit(habit.id);
-          router.back();
+  const handleCancelEdit = () => {
+    setEditText(habit.name);
+    setEditing(false);
+  };
+
+  const confirmDelete = () => {
+    Alert.alert(
+      "Delete habit?",
+      `"${habit.name}" and its full history will be removed permanently.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: () => {
+            deleteHabit(habit.id);
+            router.back();
+          },
         },
-      },
-    ]);
-  }
+      ],
+    );
+  };
+
+  const createdDate = new Date(habit.createdAt).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: "#111", padding: 16 }}>
-      <View style={[styles.card, doneToday && styles.cardDone]}>
-        <Text style={placeholderStyles.helperText}>
-          [Habit Details Placeholder]
-        </Text>
-
-        {isEditing ? (
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.bg }}
+      contentContainerStyle={{ paddingTop: 12, paddingBottom: 48 }}
+    >
+      {/* Summary Header Card */}
+      <View style={ph.detailHeroCard}>
+        {editing ? (
           <>
+            <Text style={ph.eyebrow}>Edit Habit Name</Text>
             <TextInput
-              style={styles.input}
-              value={newName}
-              onChangeText={setNewName}
-              placeholder="Habit name"
-              placeholderTextColor="gray"
+              style={ph.noteInput}
+              value={editText}
+              onChangeText={setEditText}
+              autoFocus
+              placeholderTextColor={colors.textDim}
             />
-            <View style={placeholderStyles.actionRow}>
-              <TouchableOpacity style={styles.button} onPress={handleSaveName}>
-                <Text style={styles.buttonText}>Save</Text>
+            <View style={[ph.detailSecondaryRow, { marginTop: 12 }]}>
+              <TouchableOpacity
+                style={ph.detailPrimaryBtn}
+                onPress={handleSaveEdit}
+              >
+                <Text style={{ color: colors.text, fontWeight: "800" }}>
+                  Save
+                </Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={placeholderStyles.smallButton}
-                onPress={() => {
-                  setNewName(habit.name);
-                  setIsEditing(false);
-                }}
+                style={ph.detailGhostBtn}
+                onPress={handleCancelEdit}
               >
-                <Text style={placeholderStyles.smallButtonText}>Cancel</Text>
+                <Text style={ph.detailGhostBtnText}>Cancel</Text>
               </TouchableOpacity>
             </View>
           </>
         ) : (
           <>
-            <Text style={styles.title}>{habit.name}</Text>
-            <Text style={placeholderStyles.helperText}>
-              Created on: {habit.createdAt}
-            </Text>
+            <View style={ph.detailHeroTop}>
+              <View style={ph.detailIconBox}>
+                <Ionicons
+                  name="flame-outline"
+                  size={24}
+                  color={colors.accentLight}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={ph.detailName}>{habit.name}</Text>
+                <Text style={ph.detailMeta}>Created {createdDate}</Text>
+              </View>
+            </View>
 
-            <View style={placeholderStyles.actionRow}>
+            <TouchableOpacity
+              style={[ph.detailPrimaryBtn, done && ph.detailPrimaryBtnDone]}
+              onPress={() => toggleHabit(habit.id)}
+              activeOpacity={0.85}
+            >
+              <Ionicons
+                name={done ? "checkmark-circle" : "ellipse-outline"}
+                size={18}
+                color={colors.text}
+              />
+              <Text style={ph.detailPrimaryBtnText}>
+                {done ? "Done Today ✓" : "Mark Done Today"}
+              </Text>
+            </TouchableOpacity>
+
+            <View style={ph.detailSecondaryRow}>
               <TouchableOpacity
-                style={styles.button}
-                onPress={() => toggleHabit(habit.id)}
+                style={ph.detailGhostBtn}
+                onPress={() => {
+                  setEditText(habit.name);
+                  setEditing(true);
+                }}
               >
-                <Text style={styles.buttonText}>
-                  {doneToday ? "✅ Done Today" : "⬜ Mark Done"}
-                </Text>
+                <Ionicons name="pencil-outline" size={15} color={colors.text} />
+                <Text style={ph.detailGhostBtnText}>Edit</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={placeholderStyles.smallButton}
-                onPress={() => setIsEditing(true)}
+                style={ph.detailDangerBtn}
+                onPress={confirmDelete}
               >
-                <Text style={placeholderStyles.smallButtonText}>Edit</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={placeholderStyles.deleteButton}
-                onPress={handleDelete}
-              >
-                <Text style={placeholderStyles.smallButtonText}>Delete</Text>
+                <Ionicons
+                  name="trash-outline"
+                  size={15}
+                  color={colors.dangerText}
+                />
+                <Text style={ph.detailDangerBtnText}>Delete</Text>
               </TouchableOpacity>
             </View>
           </>
         )}
       </View>
 
-      {/* [PLACEHOLDER UI - Streak Statistics] */}
-      <Text style={styles.title}>Statistics</Text>
-      <View style={styles.card}>
-        <Text style={styles.text}>🔥 Current Streak: {currentStreak} days</Text>
-        <Text style={styles.text}>🏆 Longest Streak: {longestStreak} days</Text>
-        <Text style={styles.text}>
-          📅 Total Days Completed: {habit.completedDates.length}
-        </Text>
+      {/* Statistics Card */}
+      <View style={ph.statsCard}>
+        <View style={ph.cardTitleRow}>
+          <Ionicons
+            name="stats-chart-outline"
+            size={16}
+            color={colors.accentLight}
+          />
+          <Text style={ph.cardTitle}>Statistics</Text>
+        </View>
+        <View style={ph.statsGrid}>
+          <View style={ph.statBox}>
+            <Ionicons name="flame" size={18} color={colors.amber} />
+            <Text style={ph.statValue}>{currentStreak}</Text>
+            <Text style={ph.statLabel}>Current Streak</Text>
+          </View>
+          <View style={ph.statBox}>
+            <Ionicons name="trophy" size={18} color={colors.accentLight} />
+            <Text style={ph.statValue}>{longestStreak}</Text>
+            <Text style={ph.statLabel}>Longest Streak</Text>
+          </View>
+          <View style={ph.statBox}>
+            <Ionicons name="checkmark-done" size={18} color={colors.doneText} />
+            <Text style={ph.statValue}>{totalDays}</Text>
+            <Text style={ph.statLabel}>Days Completed</Text>
+          </View>
+        </View>
       </View>
 
-      {/* [PLACEHOLDER UI - Completion History List] */}
-      <Text style={styles.title}>Completion History</Text>
-      <View style={styles.card}>
-        {habit.completedDates.length === 0 ? (
-          <Text style={placeholderStyles.helperText}>
-            No completed dates yet.
-          </Text>
+      {/* Completion History Card */}
+      <View style={ph.historyCard}>
+        <View style={ph.cardTitleRow}>
+          <Ionicons
+            name="calendar-outline"
+            size={16}
+            color={colors.accentLight}
+          />
+          <Text style={ph.cardTitle}>Completion History</Text>
+        </View>
+
+        {sortedDates.length === 0 ? (
+          <EmptyState
+            icon="calendar-clear-outline"
+            title="No completions yet"
+            message="Tap 'Mark Done Today' to start building your streak."
+          />
         ) : (
-          [...habit.completedDates].reverse().map((date) => (
-            <Text key={date} style={styles.text}>
-              ✅ {date}
-            </Text>
-          ))
+          <View style={ph.historyChipRow}>
+            {sortedDates.map((d) => (
+              <View key={d} style={ph.historyChip}>
+                <Ionicons
+                  name="checkmark-circle"
+                  size={13}
+                  color={colors.doneText}
+                />
+                <Text style={ph.historyChipText}>{d}</Text>
+              </View>
+            ))}
+          </View>
         )}
       </View>
     </ScrollView>

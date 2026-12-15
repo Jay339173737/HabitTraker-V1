@@ -1,121 +1,140 @@
-// [PLACEHOLDER UI - Habit Preset Library Screen]
-// Lets users browse predefined habit categories and add presets
-// directly into their personal habit list using the existing addHabit() function.
-
-import { useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
+import { useRef, useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+import ScreenHeader from "../../components/ScreenHeader";
 import { useHabits } from "../../data/HabitContext";
-import { HABIT_PRESET_CATEGORIES } from "../../data/habitPresets";
-import { placeholderStyles, styles } from "../../styles/styles";
+import {
+  categoryTheme,
+  colors,
+  placeholderStyles as ph,
+} from "../../styles/styles";
+
+const CATEGORIES = [
+  "All",
+  "Health & Fitness",
+  "Productivity",
+  "Personal Development",
+];
+
+const PRESETS = [
+  { category: "Health & Fitness", name: "Drink water" },
+  { category: "Health & Fitness", name: "Exercise" },
+  { category: "Health & Fitness", name: "Walk 30 minutes" },
+  { category: "Health & Fitness", name: "Sleep early" },
+  { category: "Productivity", name: "Study for 1 hour" },
+  { category: "Productivity", name: "Read 10 pages" },
+  { category: "Productivity", name: "Plan my day" },
+  { category: "Productivity", name: "Avoid distractions" },
+  { category: "Personal Development", name: "Journal" },
+  { category: "Personal Development", name: "Meditate" },
+  { category: "Personal Development", name: "Learn something new" },
+  { category: "Personal Development", name: "Practice a skill" },
+];
 
 export default function PresetsScreen() {
   const { addHabit, hasHabitName } = useHabits();
+  const [filter, setFilter] = useState("All");
+  const [feedback, setFeedback] = useState("");
+  const feedbackTimer = useRef(null);
 
-  // Tracks which category is currently selected ("all" shows every category).
-  const [selectedCategory, setSelectedCategory] = useState("all");
-  // Short feedback message shown after adding a preset.
-  const [message, setMessage] = useState("");
+  const filtered =
+    filter === "All" ? PRESETS : PRESETS.filter((p) => p.category === filter);
 
-  // Adds a selected preset habit to the user's personal habit list.
-  function handleSelectPreset(habitName) {
-    const added = addHabit(habitName);
-    if (added) {
-      setMessage('Added "' + habitName + '" to My Habits.');
-    } else {
-      setMessage('"' + habitName + '" is already in your habit list.');
-    }
-  }
-
-  // Filter categories based on the selected category button.
-  const visibleCategories =
-    selectedCategory === "all"
-      ? HABIT_PRESET_CATEGORIES
-      : HABIT_PRESET_CATEGORIES.filter(
-          (category) => category.id === selectedCategory
-        );
+  const handleAdd = (preset) => {
+    addHabit(preset.name);
+    setFeedback(`Added "${preset.name}" to My Habits`);
+    if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
+    feedbackTimer.current = setTimeout(() => setFeedback(""), 2400);
+  };
 
   return (
-    <View style={styles.container}>
-      <Text style={placeholderStyles.helperText}>
-        [Habit Preset Library Placeholder]
-      </Text>
-      <Text style={styles.title}>Habit Presets</Text>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.bg }}
+      contentContainerStyle={{ paddingTop: 8, paddingBottom: 48 }}
+    >
+      <ScreenHeader
+        eyebrow="Curated Library"
+        title="Habit Presets"
+        subtitle="Tap any preset to add it straight to your daily routine."
+      />
 
-      {/* Simple category filter buttons */}
+      {/* Category Filter Bar */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        style={{ maxHeight: 46, marginBottom: 8 }}
+        style={ph.filterBar}
+        contentContainerStyle={ph.filterContent}
       >
-        <View style={styles.buttons}>
-          <TouchableOpacity
-            style={
-              selectedCategory === "all"
-                ? styles.button
-                : placeholderStyles.smallButton
-            }
-            onPress={() => setSelectedCategory("all")}
-          >
-            <Text style={styles.buttonText}>All</Text>
-          </TouchableOpacity>
-
-          {HABIT_PRESET_CATEGORIES.map((category) => (
+        {CATEGORIES.map((cat) => {
+          const active = filter === cat;
+          return (
             <TouchableOpacity
-              key={category.id}
-              style={
-                selectedCategory === category.id
-                  ? styles.button
-                  : placeholderStyles.smallButton
-              }
-              onPress={() => setSelectedCategory(category.id)}
+              key={cat}
+              style={[ph.filterChip, active && ph.filterChipActive]}
+              onPress={() => setFilter(cat)}
+              activeOpacity={0.8}
             >
-              <Text style={styles.buttonText}>{category.title}</Text>
+              <Text
+                style={[ph.filterChipText, active && ph.filterChipTextActive]}
+              >
+                {cat}
+              </Text>
             </TouchableOpacity>
-          ))}
-        </View>
+          );
+        })}
       </ScrollView>
 
-      {message !== "" ? (
-        <Text style={placeholderStyles.helperText}>{message}</Text>
+      {/* Feedback Banner */}
+      {feedback ? (
+        <View style={ph.banner}>
+          <Ionicons name="checkmark-circle" size={18} color={colors.doneText} />
+          <Text style={ph.bannerText}>{feedback}</Text>
+        </View>
       ) : null}
 
-      {/* Predefined habit categories and selectable items */}
-      <ScrollView>
-        {visibleCategories.map((category) => (
-          <View key={category.id}>
-            <Text style={styles.title}>{category.title}</Text>
+      {/* Preset Cards */}
+      <View style={{ marginTop: 6 }}>
+        {filtered.map((preset, idx) => {
+          const added = hasHabitName(preset.name);
+          const theme = categoryTheme[preset.category] || categoryTheme.General;
 
-            {category.habits.map((habitName) => {
-              const alreadyAdded = hasHabitName(habitName);
+          return (
+            <View
+              key={`${preset.category}-${preset.name}-${idx}`}
+              style={ph.presetCard}
+            >
+              <View style={[ph.presetIconBox, { backgroundColor: theme.bg }]}>
+                <Ionicons name={theme.icon} size={20} color={theme.color} />
+              </View>
 
-              return (
-                <View
-                  key={habitName}
-                  style={[styles.card, alreadyAdded && styles.cardDone]}
-                >
-                  <View style={placeholderStyles.row}>
-                    <Text style={styles.text}>{habitName}</Text>
+              <View style={{ flex: 1, marginRight: 8 }}>
+                <Text style={ph.habitName}>{preset.name}</Text>
+                <Text style={ph.presetCategoryTag}>{preset.category}</Text>
+              </View>
 
-                    <TouchableOpacity
-                      style={
-                        alreadyAdded
-                          ? placeholderStyles.smallButton
-                          : styles.button
-                      }
-                      disabled={alreadyAdded}
-                      onPress={() => handleSelectPreset(habitName)}
-                    >
-                      <Text style={placeholderStyles.smallButtonText}>
-                        {alreadyAdded ? "Added ✅" : "+ Add"}
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
+              {added ? (
+                <View style={ph.disabledBtn}>
+                  <Ionicons
+                    name="checkmark"
+                    size={14}
+                    color={colors.doneText}
+                  />
+                  <Text style={ph.disabledBtnText}>Added</Text>
                 </View>
-              );
-            })}
-          </View>
-        ))}
-      </ScrollView>
-    </View>
+              ) : (
+                <TouchableOpacity
+                  style={ph.addBtn}
+                  onPress={() => handleAdd(preset)}
+                  activeOpacity={0.85}
+                >
+                  <Ionicons name="add" size={15} color={colors.text} />
+                  <Text style={ph.addBtnText}>Add</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          );
+        })}
+      </View>
+    </ScrollView>
   );
 }

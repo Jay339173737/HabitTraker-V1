@@ -1,7 +1,6 @@
-// Bottom tab navigation layout using Expo Router.
-// Uses simple dark colors matching the existing UI design.
-
+import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
+import { colors } from "../../styles/styles";
 
 export default function TabsLayout() {
   return (
@@ -9,17 +8,75 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: "#111",
-          borderTopColor: "#222",
+          backgroundColor: colors.bgElevated,
+          borderTopColor: colors.border,
+          borderTopWidth: 1,
+          height: 64,
+          paddingBottom: 8,
+          paddingTop: 6,
         },
-        tabBarActiveTintColor: "#7C5CFF",
-        tabBarInactiveTintColor: "gray",
+        tabBarActiveTintColor: colors.accentLight,
+        tabBarInactiveTintColor: colors.textDim,
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: "700",
+          marginTop: 2,
+        },
+        sceneStyle: { backgroundColor: colors.bg },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "Habits" }} />
-      <Tabs.Screen name="presets" options={{ title: "Presets" }} />
-      <Tabs.Screen name="notes" options={{ title: "Notes" }} />
-      <Tabs.Screen name="settings" options={{ title: "Settings" }} />
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: "Habits",
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons
+              name={focused ? "checkmark-circle" : "checkmark-circle-outline"}
+              size={size + 2}
+              color={color}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="presets"
+        options={{
+          title: "Presets",
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons
+              name={focused ? "sparkles" : "sparkles-outline"}
+              size={size + 2}
+              color={color}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="notes"
+        options={{
+          title: "Notes",
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons
+              name={focused ? "document-text" : "document-text-outline"}
+              size={size + 2}
+              color={color}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="settings"
+        options={{
+          title: "Settings",
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons
+              name={focused ? "settings" : "settings-outline"}
+              size={size + 2}
+              color={color}
+            />
+          ),
+        }}
+      />
     </Tabs>
   );
 }
