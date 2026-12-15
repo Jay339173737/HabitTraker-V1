@@ -1,82 +1,954 @@
 import { StyleSheet } from "react-native";
 
-// ORIGINAL UI STYLES (preserved from src/app/styles.js).
-// Owned by the UI/UX teammate — do not redesign these values.
-export const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#111", padding: 16, paddingTop: 50 },
-  title: {
-    color: "white",
-    fontSize: 22,
-    fontWeight: "bold",
-    marginTop: 16,
-    marginBottom: 8,
-  },
-  input: {
-    backgroundColor: "#222",
-    color: "white",
-    borderRadius: 8,
-    padding: 10,
-    marginBottom: 8,
-  },
-  buttons: { flexDirection: "row" },
-  button: {
-    backgroundColor: "#7C5CFF",
-    borderRadius: 8,
-    padding: 10,
-    marginRight: 8,
-  },
-  buttonText: { color: "white", fontWeight: "bold" },
-  card: {
-    backgroundColor: "#222",
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 8,
-  },
-  cardDone: { backgroundColor: "#1d3b2c" },
-  text: { color: "white", fontSize: 16 },
-  streak: { color: "gray" },
-});
+// ─── Design Tokens ───────────────────────────────────────────
+export const colors = {
+  bg: "#0B0B12",
+  bgElevated: "#12121D",
+  card: "#171726",
+  cardAlt: "#1E1E32",
+  border: "#2A2A42",
+  borderAccent: "rgba(124, 92, 255, 0.35)",
 
-// TEMPORARY PLACEHOLDER STYLES
-// Simple styles only for temporary buttons and layout rows.
-// Easy for the UI/UX teammate to replace later.
-export const placeholderStyles = StyleSheet.create({
-  row: {
+  accent: "#7C5CFF",
+  accentLight: "#A78BFA",
+  accentSoft: "rgba(124, 92, 255, 0.16)",
+
+  done: "#1d3b2c",
+  doneBorder: "#34D399",
+  doneText: "#6EE7B7",
+
+  streakBg: "#2A2010",
+  streakBorder: "#6B4E16",
+  streakText: "#FBBF24",
+
+  danger: "#5c2222",
+  dangerBorder: "#EF4444",
+  dangerText: "#FCA5A5",
+
+  text: "#FFFFFF",
+  textMuted: "#A1A1B5",
+  textDim: "#6E6E85",
+
+  teal: "#2DD4BF",
+  tealBg: "rgba(45, 212, 191, 0.14)",
+  amber: "#FBBF24",
+  amberBg: "rgba(251, 191, 36, 0.14)",
+  violet: "#A78BFA",
+  violetBg: "rgba(167, 139, 250, 0.16)",
+};
+
+export const categoryTheme = {
+  "Health & Fitness": {
+    icon: "fitness-outline",
+    color: colors.teal,
+    bg: colors.tealBg,
+  },
+  Productivity: {
+    icon: "flash-outline",
+    color: colors.violet,
+    bg: colors.violetBg,
+  },
+  "Personal Development": {
+    icon: "sparkles-outline",
+    color: colors.amber,
+    bg: colors.amberBg,
+  },
+  General: {
+    icon: "checkmark-circle-outline",
+    color: colors.accentLight,
+    bg: colors.accentSoft,
+  },
+};
+
+// ─── Global Layout Styles ────────────────────────────────────
+export const globalStyles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  scrollContent: {
+    paddingTop: 8,
+    paddingBottom: 48,
+  },
+  rowCenter: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
   },
-  actionRow: {
+  rowBetween: {
     flexDirection: "row",
-    marginTop: 8,
+    alignItems: "center",
+    justifyContent: "space-between",
   },
-  smallButton: {
-    backgroundColor: "#333",
-    borderRadius: 8,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    marginRight: 8,
+});
+
+// ─── Component & Screen Styles ───────────────────────────────
+export const placeholderStyles = StyleSheet.create({
+  // Screen Header
+  screenHeader: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 16,
   },
-  deleteButton: {
-    backgroundColor: "#5c2222",
-    borderRadius: 8,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    marginRight: 8,
+  eyebrow: {
+    color: colors.accentLight,
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 1.4,
+    textTransform: "uppercase",
+    marginBottom: 4,
   },
-  smallButtonText: {
-    color: "white",
-    fontSize: 13,
-    fontWeight: "bold",
+  screenTitle: {
+    color: colors.text,
+    fontSize: 28,
+    fontWeight: "800",
+    letterSpacing: -0.5,
   },
-  helperText: {
-    color: "gray",
-    fontSize: 13,
-    marginBottom: 6,
-  },
-  errorText: {
-    color: "#ff8a8a",
+  screenSubtitle: {
+    color: colors.textMuted,
     fontSize: 13,
     marginTop: 4,
+  },
+
+  // Section Header
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    marginTop: 24,
+    marginBottom: 12,
+  },
+  sectionTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  sectionTitle: {
+    color: colors.text,
+    fontSize: 18,
+    fontWeight: "700",
+  },
+  sectionBadge: {
+    backgroundColor: colors.cardAlt,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    marginLeft: 8,
+  },
+  sectionBadgeText: {
+    color: colors.accentLight,
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  sectionAction: {
+    color: colors.accentLight,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+
+  // Quick Add Card
+  quickAddCard: {
+    backgroundColor: colors.card,
+    borderRadius: 18,
+    padding: 14,
+    marginHorizontal: 20,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  quickInputRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.cardAlt,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  quickInputIcon: {
+    marginRight: 8,
+  },
+  quickInput: {
+    flex: 1,
+    color: colors.text,
+    fontSize: 14,
+    paddingVertical: 11,
+  },
+  quickActionsRow: {
+    flexDirection: "row",
+    marginTop: 10,
+    gap: 8,
+  },
+  quickBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.accent,
+    borderRadius: 10,
+    paddingVertical: 11,
+    paddingHorizontal: 10,
+  },
+  quickBtnAlt: {
+    backgroundColor: colors.accentSoft,
+    borderWidth: 1,
+    borderColor: colors.borderAccent,
+  },
+  quickBtnText: {
+    color: colors.text,
+    fontWeight: "700",
+    fontSize: 13,
+    marginLeft: 6,
+  },
+  quickBtnAltText: {
+    color: colors.accentLight,
+    fontWeight: "700",
+    fontSize: 13,
+    marginLeft: 6,
+  },
+
+  // Daily Progress Hero Card
+  heroProgressCard: {
+    backgroundColor: colors.card,
+    borderRadius: 20,
+    padding: 18,
+    marginHorizontal: 20,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: colors.borderAccent,
+  },
+  heroProgressContent: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  ringContainer: {
+    width: 96,
+    height: 96,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 16,
+  },
+  ringCenter: {
+    position: "absolute",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  ringPercent: {
+    color: colors.text,
+    fontSize: 22,
+    fontWeight: "800",
+    fontVariant: ["tabular-nums"],
+  },
+  ringSub: {
+    color: colors.textMuted,
+    fontSize: 10,
+    fontWeight: "600",
+    marginTop: 1,
+  },
+  heroInfo: {
+    flex: 1,
+  },
+  heroDateRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 6,
+  },
+  heroDateText: {
+    color: colors.accentLight,
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+    marginLeft: 6,
+  },
+  heroHeadline: {
+    color: colors.text,
+    fontSize: 19,
+    fontWeight: "800",
+    marginBottom: 4,
+  },
+  heroSub: {
+    color: colors.textMuted,
+    fontSize: 13,
+    marginBottom: 10,
+  },
+  heroPillsRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  miniPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.cardAlt,
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  miniPillText: {
+    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: "600",
+    marginLeft: 4,
+  },
+
+  // Quote Card
+  quoteCard: {
+    backgroundColor: colors.card,
+    borderRadius: 18,
+    padding: 16,
+    marginHorizontal: 20,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderLeftWidth: 4,
+    borderLeftColor: colors.accent,
+  },
+  quoteTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 8,
+  },
+  quoteLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  quoteLabel: {
+    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 1,
+    textTransform: "uppercase",
+    marginLeft: 6,
+  },
+  quoteText: {
+    color: colors.text,
+    fontSize: 15,
+    fontStyle: "italic",
+    lineHeight: 22,
+  },
+  quoteBottomRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 12,
+  },
+  quoteAuthor: {
+    color: colors.textMuted,
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  quoteActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  offlineBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.danger,
+    borderWidth: 1,
+    borderColor: colors.dangerBorder,
+    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+  },
+  offlineBadgeText: {
+    color: colors.dangerText,
+    fontSize: 10,
+    fontWeight: "700",
+    marginLeft: 4,
+  },
+  refreshBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.accentSoft,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  refreshBtnText: {
+    color: colors.accentLight,
+    fontSize: 12,
+    fontWeight: "700",
+    marginLeft: 4,
+  },
+
+  // Habit Card
+  habitCard: {
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    padding: 14,
+    marginHorizontal: 20,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  habitCardDone: {
+    backgroundColor: colors.done,
+    borderColor: colors.doneBorder,
+  },
+  habitCheck: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: colors.accent,
+    marginRight: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.cardAlt,
+  },
+  habitCheckDone: {
+    backgroundColor: colors.accent,
+    borderColor: colors.accent,
+  },
+  habitCheckMark: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: "900",
+  },
+  habitInfo: {
+    flex: 1,
+    marginRight: 8,
+  },
+  habitNameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  habitName: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  habitNameDone: {
+    textDecorationLine: "line-through",
+    color: colors.textMuted,
+  },
+  streakPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.streakBg,
+    borderWidth: 1,
+    borderColor: colors.streakBorder,
+    borderRadius: 10,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  streakPillText: {
+    color: colors.streakText,
+    fontSize: 11,
+    fontWeight: "700",
+    marginLeft: 3,
+  },
+  habitMeta: {
+    color: colors.textMuted,
+    fontSize: 12,
+    marginTop: 4,
+  },
+  habitDetailsBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: colors.cardAlt,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  // Preset Filter Bar
+  filterBar: {
+    paddingVertical: 4,
+    marginBottom: 8,
+  },
+  filterContent: {
+    paddingHorizontal: 20,
+    gap: 8,
+  },
+  filterChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 20,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  filterChipActive: {
+    backgroundColor: colors.accent,
+    borderColor: colors.accent,
+  },
+  filterChipText: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  filterChipTextActive: {
+    color: colors.text,
+    fontWeight: "700",
+  },
+
+  // Feedback Banner
+  banner: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.done,
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    marginHorizontal: 20,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: colors.doneBorder,
+  },
+  bannerText: {
+    color: colors.doneText,
+    fontSize: 13,
+    fontWeight: "700",
+    marginLeft: 8,
+    flex: 1,
+  },
+
+  // Preset Card
+  presetCard: {
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    padding: 14,
+    marginHorizontal: 20,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  presetIconBox: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 12,
+  },
+  presetCategoryTag: {
+    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: "600",
+    marginTop: 3,
+  },
+  addBtn: {
+    backgroundColor: colors.accent,
+    borderRadius: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  addBtnText: {
+    color: colors.text,
+    fontWeight: "700",
+    fontSize: 12,
+    marginLeft: 4,
+  },
+  disabledBtn: {
+    backgroundColor: colors.cardAlt,
+    borderRadius: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  disabledBtnText: {
+    color: colors.doneText,
+    fontWeight: "700",
+    fontSize: 12,
+    marginLeft: 4,
+  },
+
+  // Notes
+  noteCard: {
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    padding: 14,
+    marginHorizontal: 20,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderLeftWidth: 3,
+    borderLeftColor: colors.accentLight,
+  },
+  noteHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 6,
+  },
+  noteTimeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  noteMeta: {
+    color: colors.textDim,
+    fontSize: 11,
+    fontWeight: "600",
+    marginLeft: 5,
+  },
+  noteText: {
+    color: colors.text,
+    fontSize: 14,
+    lineHeight: 21,
+  },
+  noteActionsRow: {
+    flexDirection: "row",
+    marginTop: 12,
+    gap: 8,
+  },
+  noteActionBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    backgroundColor: colors.cardAlt,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  noteActionText: {
+    color: colors.accentLight,
+    fontSize: 12,
+    fontWeight: "700",
+    marginLeft: 4,
+  },
+  noteActionDanger: {
+    borderColor: "rgba(239, 68, 68, 0.4)",
+    backgroundColor: "rgba(92, 34, 34, 0.35)",
+  },
+  noteActionDangerText: {
+    color: colors.dangerText,
+    fontSize: 12,
+    fontWeight: "700",
+    marginLeft: 4,
+  },
+  noteInput: {
+    backgroundColor: colors.cardAlt,
+    color: colors.text,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: colors.borderAccent,
+    fontSize: 14,
+  },
+
+  // Habit Details
+  detailHeroCard: {
+    backgroundColor: colors.card,
+    borderRadius: 20,
+    padding: 18,
+    marginHorizontal: 20,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: colors.borderAccent,
+  },
+  detailHeroTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 14,
+  },
+  detailIconBox: {
+    width: 50,
+    height: 50,
+    borderRadius: 16,
+    backgroundColor: colors.accentSoft,
+    borderWidth: 1,
+    borderColor: colors.borderAccent,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 14,
+  },
+  detailName: {
+    color: colors.text,
+    fontSize: 22,
+    fontWeight: "800",
+  },
+  detailMeta: {
+    color: colors.textMuted,
+    fontSize: 12,
+    marginTop: 3,
+  },
+  detailPrimaryBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.accent,
+    borderRadius: 12,
+    paddingVertical: 13,
+    marginBottom: 10,
+  },
+  detailPrimaryBtnDone: {
+    backgroundColor: colors.done,
+    borderWidth: 1,
+    borderColor: colors.doneBorder,
+  },
+  detailPrimaryBtnText: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: "800",
+    marginLeft: 8,
+  },
+  detailSecondaryRow: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  detailGhostBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.cardAlt,
+    borderRadius: 12,
+    paddingVertical: 11,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  detailGhostBtnText: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: "700",
+    marginLeft: 6,
+  },
+  detailDangerBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.danger,
+    borderRadius: 12,
+    paddingVertical: 11,
+    borderWidth: 1,
+    borderColor: colors.dangerBorder,
+  },
+  detailDangerBtnText: {
+    color: colors.dangerText,
+    fontSize: 13,
+    fontWeight: "700",
+    marginLeft: 6,
+  },
+
+  // Statistics Card
+  statsCard: {
+    backgroundColor: colors.card,
+    borderRadius: 18,
+    padding: 16,
+    marginHorizontal: 20,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  cardTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  cardTitle: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: "700",
+    marginLeft: 8,
+  },
+  statsGrid: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  statBox: {
+    flex: 1,
+    backgroundColor: colors.cardAlt,
+    borderRadius: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 8,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  statValue: {
+    color: colors.text,
+    fontSize: 22,
+    fontWeight: "800",
+    marginTop: 6,
+    fontVariant: ["tabular-nums"],
+  },
+  statLabel: {
+    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: "600",
+    marginTop: 3,
+    textAlign: "center",
+  },
+
+  // Completion History
+  historyCard: {
+    backgroundColor: colors.card,
+    borderRadius: 18,
+    padding: 16,
+    marginHorizontal: 20,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  historyChipRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  historyChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.done,
+    borderColor: colors.doneBorder,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingVertical: 7,
+    paddingHorizontal: 10,
+  },
+  historyChipText: {
+    color: colors.doneText,
+    fontSize: 12,
+    fontWeight: "700",
+    marginLeft: 5,
+  },
+
+  // Settings Cards
+  settingsCard: {
+    backgroundColor: colors.card,
+    borderRadius: 18,
+    padding: 16,
+    marginHorizontal: 20,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  statusRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 11,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  statusRowLast: {
+    borderBottomWidth: 0,
+    paddingBottom: 0,
+  },
+  statusLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  statusLabel: {
+    color: colors.textMuted,
+    fontSize: 13,
+    fontWeight: "600",
+    marginLeft: 8,
+  },
+  statusValue: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  statusValueAccent: {
+    color: colors.accentLight,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  controlBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.accentSoft,
+    borderWidth: 1,
+    borderColor: colors.borderAccent,
+    borderRadius: 12,
+    paddingVertical: 13,
+    marginTop: 10,
+  },
+  controlBtnText: {
+    color: colors.accentLight,
+    fontSize: 14,
+    fontWeight: "700",
+    marginLeft: 8,
+  },
+  destructiveBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.danger,
+    borderWidth: 1,
+    borderColor: colors.dangerBorder,
+    borderRadius: 12,
+    paddingVertical: 13,
+    marginTop: 10,
+  },
+  destructiveBtnText: {
+    color: colors.dangerText,
+    fontSize: 14,
+    fontWeight: "700",
+    marginLeft: 8,
+  },
+
+  // Empty & Loading States
+  emptyBox: {
+    alignItems: "center",
+    paddingVertical: 28,
+    paddingHorizontal: 28,
+    marginHorizontal: 20,
+    backgroundColor: colors.bgElevated,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderStyle: "dashed",
+  },
+  emptyIconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 10,
+  },
+  emptyTitle: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: "700",
+    marginBottom: 4,
+    textAlign: "center",
+  },
+  emptyText: {
+    color: colors.textMuted,
+    fontSize: 13,
+    textAlign: "center",
+    lineHeight: 19,
+  },
+  loadingBox: {
+    alignItems: "center",
+    paddingVertical: 24,
+    marginHorizontal: 20,
+  },
+  loadingText: {
+    color: colors.textMuted,
+    fontSize: 12,
+    fontWeight: "600",
+    marginTop: 8,
   },
 });
